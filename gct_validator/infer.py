@@ -1,5 +1,6 @@
 """Sample-based candidates. Do not infer hard bounds or enum from observations."""
 from pathlib import Path
+import re
 from .engine import coerce, micro
 from .model import Check, Micro, Rule, Template
 from .readers import blank, read_table
@@ -11,6 +12,12 @@ TYPE_ALIASES = {"int": "int", "int32": "int", "int64": "int", "integer": "int",
                 "整数": "int", "字符串": "str", "布尔": "bool", "浮点": "number"}
 
 def guess_type(values):
+    # A textual identifier with leading zeroes must not be inferred as a number.
+    # Explicitly documented numeric types still remain available for review.
+    if values and all(isinstance(v, str) for v in values) and any(
+        re.fullmatch(r"[+-]?0[0-9]+", v.strip()) for v in values
+    ):
+        return "str"
     for typ in ("bool", "int", "number", "str", "list", "map"):
         try:
             for v in values:

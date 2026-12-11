@@ -43,7 +43,7 @@ def test_cli_exit_codes(tmp_path):
     assert main(common + ["--root", str(EX / "data")]) == 0
     out = tmp_path / "bad.json"
     assert main(common + ["--root", str(EX / "bad"), "--report", str(out)]) == 1
-    assert json.loads(out.read_text())["errors"] > 0
+    assert json.loads(out.read_text(encoding="utf-8"))["errors"] > 0
     assert main(common + ["--root", str(tmp_path)]) == 2
     draft = tmp_path / "draft.yaml"
     assert main(["infer", "--layout", str(EX / "layout.yaml"), "--root", str(EX / "data"),
@@ -109,6 +109,9 @@ def test_safety_and_review_gate(tmp_path):
 def test_no_sample_bounds_or_auto_approval(tmp_path):
     (tmp_path / "codes.csv").write_text("id,value\n001,10\n002,20\n")
     out = infer(Template(tables={"codes": Table(file="codes.csv")}), tmp_path)
+    id_rules = out.tables["codes"].fields["id"]
+    assert [r.value for r in id_rules if r.kind == "type"] == ["str"]
+    assert any(c.kind == "unique" and c.fields == ["id"] for c in out.tables["codes"].table_checks)
     rs = out.tables["codes"].fields["value"]
     assert all(r.kind not in ("min", "max", "enum") and not r.confirmed for r in rs)
     assert not any(r.confirmed for r in out.tables["codes"].table_checks)
