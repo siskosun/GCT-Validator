@@ -1,0 +1,38 @@
+version: 1
+tables:
+  Item:
+    file: Item.csv
+    fields:
+      id:
+        - {kind: type, value: int, confirmed: true}
+        - {kind: required, confirmed: true}
+      name:
+        - {kind: type, value: str, confirmed: true}
+    table_checks:
+      - {kind: unique, fields: [id], confirmed: true}
+  DropPool:
+    file: DropPool.csv
+    fields:
+      pool_id:
+        - {kind: type, value: int, confirmed: true}
+        - {kind: required, confirmed: true}
+      group_id:
+        - {kind: type, value: int, confirmed: true}
+      prob:
+        - {kind: type, value: int, confirmed: true}
+        - {kind: min, value: 0, confirmed: true}
+        - {kind: max, value: 10000, confirmed: true, source: doc, evidence: '设计示例：掉落权重上限10000'}
+      rewards:
+        - kind: micro
+          value: {sep: '|', pair_sep: ':', key_type: int, val_type: int}
+          confirmed: true
+        - {kind: ref, path: key, target_table: Item, target_field: id, confirmed: true}
+        - {kind: min, path: val, value: 1, confirmed: true}
+      min_level:
+        - {kind: type, value: int, confirmed: true}
+      max_level:
+        - {kind: type, value: int, confirmed: true}
+    table_checks:
+      - {kind: unique, fields: [pool_id], confirmed: true}
+      - {kind: group_sum, group_by: [group_id], target: prob, equals: 10000, confirmed: true}
+      - {kind: expr, left: min_level, right: max_level, op: le, confirmed: true}
